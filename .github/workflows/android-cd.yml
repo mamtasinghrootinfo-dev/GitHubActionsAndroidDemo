@@ -93,9 +93,25 @@ jobs:
 
       # Authenticate using Google service account
       - name: Authenticate to Google Cloud
+        id: google-auth
         uses: google-github-actions/auth@v3
         with:
+#          project_id: ${{ secrets.FIREBASE_PROJECT_ID }}
           credentials_json: ${{ secrets.FIREBASE_SERVICE_CREDENTIALS }}
+
+      - name: Verify Firebase tester groups
+        env:
+#          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          FIREBASE_PROJECT_ID: ${{ steps.google-auth.outputs.project_id }}
+          FIREBASE_TESTER_GROUPS: ${{ secrets.FIREBASE_TESTER_GROUPS }}
+        run: |
+          PROJECT_ID=$(python -c \
+          'import json,os; print(json.load(open(os.environ["GOOGLE_APPLICATION_CREDENTIALS"]))["project_id"])')
+          
+          echo "Firebase project: $FIREBASE_PROJECT_ID"
+          echo "Configured group alias: $FIREBASE_TESTER_GROUPS"
+          
+          firebase appdistribution:groups:list --project "$FIREBASE_PROJECT_ID"
 
       # Distribute APK
       - name: Distribute APK to testers
